@@ -1,0 +1,79 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchbox Time Machine - 전시 3</title><link rel="stylesheet" href="style.css"><style>
+#stack-space{position:fixed;inset:var(--header-space,130px) 0 0;touch-action:none}
+#stack-space canvas{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
+#stack-tools{position:fixed;bottom:30px;right:40px;z-index:12;display:flex;gap:18px}
+#stack-tools button{background:#000;color:white;border:1px solid #666;padding:10px 14px;cursor:pointer}
+#stack-note{position:fixed;top:calc(var(--header-space,130px) + 18px);left:40px;z-index:12;color:#fff;font-size:16px;pointer-events:none;line-height:1.8}
+@media(max-width:600px){#stack-note{left:15px;top:calc(var(--header-space,105px) + 12px)}#stack-tools{right:15px;bottom:20px}}
+</style><style>html.embedded #menu{display:none}html.embedded{scrollbar-width:none}html.embedded::-webkit-scrollbar{display:none}</style></head><body data-exhibit="3"><script src="scroll-bridge.js?v=motion2"></script><header id="menu" class="visible"><a class="brand" href="index.html">Matchbox<br>Time Machine</a><nav aria-label="전시 메뉴"><a href="index.html#archive">0</a><a href="exhibition1.html">1</a><a href="exhibition2.html">2</a><a href="exhibition3.html" aria-current="page">3</a></nav></header><main id="stack-space" aria-label="성냥 쌓기"></main>
+<div id="stack-note">
+	클릭하여 배치 · 스페이스바로 회전<br>
+	<span id="stack-count">성냥 0개</span> <span id="stack-status"></span></div>
+<div id="stack-tools"><button id="stack-reset">REMOVE</button></div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js';
+import * as CANNON from 'https://cdn.jsdelivr.net/npm/cannon-es@0.20.0/dist/cannon-es.js';
+const host=document.querySelector('#stack-space'), count=document.querySelector('#stack-count'), status=document.querySelector('#stack-status');
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(38,1,.1,200);
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2)); renderer.shadowMap.enabled=true; renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+host.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xffffff,0x655548,1.5));
+const light=new THREE.DirectionalLight(0xffe8d0,2); light.position.set(5,12,7);light.castShadow=true;
+Object.assign(light.shadow.camera,{left:-12,right:12,top:12,bottom:-12,far:50});light.shadow.mapSize.set(2048,2048);light.shadow.bias=-.0005;scene.add(light,light.target);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(200,200),new THREE.MeshStandardMaterial({color:0x000000,roughness:1}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+const world=new CANNON.World({gravity:new CANNON.Vec3(0,-9.82,0),allowSleep:true});world.solver.iterations=25;
+const wood=new CANNON.Material('wood');world.addContactMaterial(new CANNON.ContactMaterial(wood,wood,{friction:.65,restitution:.03,contactEquationStiffness:1e8}));
+const ground=new CANNON.Body({mass:0,material:wood,shape:new CANNON.Plane()});ground.quaternion.setFromEuler(-Math.PI/2,0,0);world.addBody(ground);
+const L=3.2,T=.14, H=.105, placed=[];
+const shaftGeo=new THREE.BoxGeometry(L,T,T), headGeo=new THREE.SphereGeometry(H,20,12);
+const shaftMat=new THREE.MeshStandardMaterial({color:0xd6bb91,roughness:.88}),headMat=new THREE.MeshStandardMaterial({color:0xa62c25,roughness:.85});
+function model(ghost=false){const g=new THREE.Group();for(const [geo,mat,x] of [[shaftGeo,shaftMat,0],[headGeo,headMat,L/2-.03]]){const m=new THREE.Mesh(geo,ghost?mat.clone():mat);m.position.x=x;m.castShadow=!ghost;m.receiveShadow=!ghost;if(ghost){m.material.transparent=true;m.material.opacity=.45;m.material.depthWrite=false;}g.add(m);}return g;}
+const preview=model(true);scene.add(preview);preview.visible=false;
+const ray=new THREE.Raycaster(), pointer=new THREE.Vector2(), plane=new THREE.Plane(new THREE.Vector3(0,1,0),0), point=new THREE.Vector3();
+let angle=0, active=false, targetY=0, last=performance.now(), camY=0;
+let level=H+.025, auto=true, azimuth=Math.atan2(.75,1), orbit=null;
+function resize(){const w=host.clientWidth,h=host.clientHeight;if(!w||!h)return;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();}
+new ResizeObserver(resize).observe(host);resize();
+function rotate(){angle=(angle+Math.PI/2)%(2*Math.PI);preview.rotation.y=angle;}
+function locate(e){const r=renderer.domElement.getBoundingClientRect();pointer.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);active=true;}
+function updatePreview(){if(!active){preview.visible=false;return;}ray.setFromCamera(pointer,camera);
+plane.constant=-level;
+if(!ray.ray.intersectPlane(plane,point)){preview.visible=false;return;}
+let x=point.x,z=point.z;
+// Optional gentle grid snapping, never enforces a side or order.
+const snap=v=>Math.abs(v-Math.round(v/.25)*.25)<.075?Math.round(v/.25)*.25:v;
+x=snap(x);z=snap(z);
+let y=level;const alongX=Math.abs(Math.cos(angle))>.5;
+for(const o of placed){const b=new THREE.Box3().setFromObject(o.mesh);const hx=alongX?L/2+H:H,hz=alongX?H:L/2+H;
+if(x+hx>b.min.x&&x-hx<b.max.x&&z+hz>b.min.z&&z-hz<b.max.z)y=Math.max(y,b.max.y+H+.035);}
+preview.position.set(x,y,z);preview.rotation.y=angle;preview.visible=true;}
+function place(){if(!preview.visible)return;const mesh=model();mesh.position.copy(preview.position);mesh.quaternion.copy(preview.quaternion);scene.add(mesh);
+const body=new CANNON.Body({mass:.12,material:wood,linearDamping:.15,angularDamping:.35,sleepSpeedLimit:.12,sleepTimeLimit:.6});
+body.addShape(new CANNON.Box(new CANNON.Vec3(L/2,T/2,T/2)));body.addShape(new CANNON.Sphere(H),new CANNON.Vec3(L/2-.03,0,0));
+body.position.copy(mesh.position);body.quaternion.copy(mesh.quaternion);world.addBody(body);placed.push({mesh,body});count.textContent=placed.length+' MATCHES';}
+renderer.domElement.addEventListener('pointermove',e=>{
+if(orbit!==null){azimuth-=(e.clientX-orbit)*.008;orbit=e.clientX;return;}locate(e);
+});
+renderer.domElement.addEventListener('contextmenu',e=>e.preventDefault());
+
+window.addEventListener('pointerup',()=>{orbit=null;});
+
+renderer.domElement.addEventListener('pointerleave',()=>{active=false;});
+renderer.domElement.addEventListener('pointerdown',e=>{if(e.button===2){orbit=e.clientX;return;}if(e.button!==0)return;locate(e);updatePreview();place();});
+
+addEventListener('keydown',e=>{
+  if(e.code==='Space'){
+    e.preventDefault();
+    if(!e.repeat)rotate();
+  }
+});
+document.querySelector('#stack-reset').onclick=()=>{for(const o of placed){world.removeBody(o.body);scene.remove(o.mesh);}placed.length=0;level=H+.025;count.textContent='0 MATCHES';};
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;world.step(1/120,dt,8);
+let top=0;for(const o of placed){o.mesh.position.copy(o.body.position);o.mesh.quaternion.copy(o.body.quaternion);top=Math.max(top,o.body.position.y);}
+
+targetY=Math.max(top,level)*.48;camY+=(targetY-camY)*.035;const d=12.5+Math.max(top,level)*.8;camera.position.set(Math.sin(azimuth)*d,camY+d*.58,Math.cos(azimuth)*d);camera.lookAt(0,camY,0);camera.updateMatrixWorld();updatePreview();renderer.render(scene,camera);requestAnimationFrame(frame);}
+requestAnimationFrame(frame);
+
+</script></body></html>

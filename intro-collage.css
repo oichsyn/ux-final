@@ -1,0 +1,102 @@
+/* Main-screen collage only. Existing archive, page navigation and exhibits stay unchanged. */
+#archive-stage #intro.intro-collage-enabled {
+  --collage-progress: 0;
+  transform: none !important; /* The intro scatters instead of sliding as a single panel. */
+  overflow: hidden;
+  isolation: isolate;
+}
+#intro-collage {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 0;
+}
+#intro-collage .intro-card {
+  position: absolute;
+  left: var(--x);
+  top: var(--y);
+  width: var(--w);
+  height: auto;
+  max-width: none;
+  display: block;
+  object-fit: contain;
+  user-select: none;
+  pointer-events: none;
+  will-change: transform;
+  transform:
+    translate(-50%, -50%)
+    translate(calc(var(--dx) * var(--collage-progress)), calc(var(--dy) * var(--collage-progress)))
+    rotate(calc(var(--r) + var(--spin) * var(--collage-progress)))
+    scale(calc(1 - var(--collage-progress) * .12));
+}
+#intro.intro-collage-enabled h1 {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  font: 700 clamp(47px, min(10.8vw, 18vh), 174px)/.88 Arial, sans-serif;
+  letter-spacing: -.075em;
+  text-align: center;
+  color: #fff;
+  transform: translateY(calc(-40px * var(--collage-progress)));
+}
+#intro.intro-collage-enabled p {
+  z-index: 2;
+  left: 50%;
+  bottom: 15%;
+  margin: 0;
+  transform: translateX(-50%);
+  font: 15px Arial, sans-serif;
+  letter-spacing: .03em;
+  white-space: nowrap;
+  color: #eee;
+}
+/* Cards are positioned individually; numbers are original archive image filenames. */
+#intro-collage .card-29 { --x: 4%;  --y: 7%;  --w: 25vw; --r: -11deg; --dx: -38vw; --dy: -28vh; --spin: -18deg; }
+#intro-collage .card-04 { --x: 29%; --y: 9%;  --w: 11vw; --r:  10deg; --dx: -18vw; --dy: -46vh; --spin:  28deg; }
+#intro-collage .card-12 { --x: 52%; --y: 3%;  --w: 20vw; --r:  -5deg; --dx:   4vw; --dy: -46vh; --spin: -13deg; }
+#intro-collage .card-27 { --x: 86%; --y: 9%;  --w: 26vw; --r:   9deg; --dx:  30vw; --dy: -33vh; --spin:  19deg; }
+#intro-collage .card-01 { --x: 4%;  --y: 43%; --w: 22vw; --r:   8deg; --dx: -38vw; --dy: -7vh;  --spin: -22deg; }
+#intro-collage .card-14 { --x: 97%; --y: 44%; --w: 23vw; --r:  -9deg; --dx:  38vw; --dy: -4vh;  --spin:  15deg; }
+#intro-collage .card-39 { --x: 4%;  --y: 93%; --w: 27vw; --r:  -8deg; --dx: -34vw; --dy:  30vh; --spin: -20deg; }
+#intro-collage .card-47 { --x: 28%; --y: 87%; --w: 14vw; --r:  11deg; --dx: -17vw; --dy:  35vh; --spin:  19deg; }
+#intro-collage .card-24 { --x: 72%; --y: 90%; --w: 23vw; --r:  -7deg; --dx:  17vw; --dy:  36vh; --spin: -25deg; }
+#intro-collage .card-49 { --x: 99%; --y: 89%; --w: 14vw; --r:  12deg; --dx:  35vw; --dy:  25vh; --spin:  20deg; }
+
+@media (max-width: 700px) {
+  #intro.intro-collage-enabled h1 {
+    font-size: clamp(39px, 12vw, 80px);
+    letter-spacing: -.065em;
+  }
+  #intro.intro-collage-enabled p { bottom: 20%; font-size: 11px; }
+  #intro-collage .card-29 { --x: 3%; --y: 8%; --w: 56vw; }
+  #intro-collage .card-04 { --x: 43%; --y: 23%; --w: 23vw; }
+  #intro-collage .card-12 { display: none; }
+  #intro-collage .card-27 { --x: 91%; --y: 12%; --w: 57vw; }
+  #intro-collage .card-01 { --x: -4%; --y: 35%; --w: 44vw; }
+  #intro-collage .card-14 { --x: 100%; --y: 35%; --w: 43vw; }
+  #intro-collage .card-39 { --x: 2%; --y: 87%; --w: 52vw; }
+  #intro-collage .card-47 { --x: 25%; --y: 69%; --w: 28vw; }
+  #intro-collage .card-24 { --x: 81%; --y: 75%; --w: 47vw; }
+  #intro-collage .card-49 { --x: 103%; --y: 98%; --w: 29vw; }
+}
+@media (max-height: 500px) and (min-width: 701px) {
+  #intro.intro-collage-enabled h1 { font-size: min(9vw, 20vh); }
+  #intro-collage .intro-card { width: min(var(--w), 32vh); }
+  #intro-collage .card-04, #intro-collage .card-49 { width: min(var(--w), 20vh); }
+}
+@media (prefers-reduced-motion: reduce) {
+  #intro-collage .intro-card { transform: translate(-50%, -50%) rotate(var(--r)); }
+  #intro.intro-collage-enabled h1 { transform: none; }
+}
+#intro-credit{
+  position:absolute;
+  bottom:14px;
+  left:50%;
+  transform:translateX(-50%);
+  z-index:3;
+  color:#888;
+  font-size:11px;
+  text-align:center;
+  white-space:nowrap;
+}

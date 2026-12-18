@@ -1,0 +1,128 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Matchbox Time Machine</title><link rel="stylesheet" href="style.css"><style>
+html{scrollbar-width:none}html::-webkit-scrollbar{display:none}
+body{overflow-x:hidden}#menu{z-index:20}#menu nav{position:relative}#menu nav a[aria-current="page"]{border-color:transparent}#indicator{position:absolute;bottom:0;height:1px;background:white;transition:transform .28s,width .28s;pointer-events:none}
+.exhibit{height:100vh;position:relative}.exhibit iframe{border:0;width:100%;height:100vh;display:block;background:black}#archive{position:relative;inset:auto;display:block;padding:0;opacity:1;pointer-events:auto;height:450vh}#archive iframe{position:sticky;top:0}
+main {background: #000;}
+.exhibit + .exhibit {margin-top: 70vh;}
+</style>
+<script>
+  localStorage.removeItem('matchbox-time-machine.collection.v1');
+</script>
+</head><body>
+<header id="menu"><a class="brand" href="#intro">Matchbox<br>Time Machine</a><nav aria-label="전시 메뉴"><a href="#archive">0</a><a href="#exhibition1">1</a><a href="#exhibition2">2</a><a href="#exhibition3">3</a><span id="indicator"></span></nav></header>
+<main><section class="exhibit" id="archive"><iframe title="인트로 및 전시 0" src="archive-view.html"></iframe></section><section class="exhibit" id="exhibition1"><iframe title="전시 1" src="exhibition1.html"></iframe></section><section class="exhibit" id="exhibition2"><iframe title="전시 2" src="exhibition2.html?v=motion2"></iframe></section><section class="exhibit" id="exhibition3"><iframe title="전시 3" src="exhibition3.html?v=motion2"></iframe></section></main>
+<script>
+history.scrollRestoration='manual';
+const sections=[...document.querySelectorAll('.exhibit')], frames=sections.map(s=>s.querySelector('iframe')), menu=document.querySelector('#menu'),links=[...menu.querySelectorAll('nav a')],indicator=document.querySelector('#indicator');
+const introEnd=()=>sections[0].offsetHeight-innerHeight;
+function update(){const y=scrollY;let active=0;for(let i=1;i<4;i++)if(y+innerHeight*.5>=sections[i].offsetTop)active=i;
+menu.classList.toggle('visible',y>=introEnd()*.9);
+links.forEach((a,i)=>i===active?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+indicator.style.width=links[active].offsetWidth+'px';indicator.style.transform='translateX('+links[active].offsetLeft+'px)';
+frames[0].contentWindow.postMessage({matchbox:true,type:'intro',progress:Math.max(0,Math.min(1,y/introEnd()))},location.origin);
+}
+let target = null, raf = 0;
+let lockUntil = 0;
+let lastInput = -Infinity;
+let waitingForRelease = false;
+let arriving = false;
+
+const HOLD_0 = 900;
+const HOLD_PAGE = 500;
+const RELEASE_GAP = 150;
+
+function pageStops() {
+  return [
+    0,
+    introEnd(),
+    ...sections.slice(1).map(s => s.offsetTop)
+  ];
+}
+
+function tick() {
+  const d = target - scrollY;
+
+  if (Math.abs(d) < 3) {
+    window.scrollTo(0, target);
+
+    if (arriving) {
+      lockUntil = performance.now() +
+        (Math.abs(target - introEnd()) < 2
+          ? HOLD_0 : HOLD_PAGE);
+
+      waitingForRelease = true;
+      arriving = false;
+    }
+
+    raf = 0;
+    target = null;
+    return;
+  }
+
+  window.scrollTo(0, scrollY + d * .23);
+  raf = requestAnimationFrame(tick);
+}
+
+function move(delta) {
+  if (!Number.isFinite(delta) || delta === 0) return;
+
+  const now = performance.now();
+  const gap = now - lastInput;
+  lastInput = now;
+
+  if (arriving || now < lockUntil) return;
+
+  if (waitingForRelease) {
+  waitingForRelease = false;
+}
+
+  const max = document.documentElement.scrollHeight - innerHeight;
+  const from = target ?? scrollY;
+  let next = Math.max(0, Math.min(max, from + delta));
+
+  const stops = pageStops();
+
+  if (delta > 0) {
+    const stop = stops.find(p => p > from + 1 && p <= next);
+
+    if (stop !== undefined) {
+      next = stop;
+      arriving = true;
+    }
+  } else {
+    const stop = [...stops].reverse()
+      .find(p => p < from - 1 && p >= next);
+
+    if (stop !== undefined) {
+      next = stop;
+      arriving = true;
+    }
+  }
+
+  target = next;
+
+  if (!raf) raf = requestAnimationFrame(tick);
+}
+
+window.addEventListener('wheel', e => {
+  e.preventDefault();
+  move((e.deltaY || e.deltaX) *
+    (e.deltaMode === 1 ? 16 :
+     e.deltaMode === 2 ? innerHeight : 1));
+}, { passive: false });
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!frames.some(f=>f.contentWindow===e.source)||!e.data?.matchbox)return;if(e.data.type==='wheel'&&Number.isFinite(e.data.delta))move(e.data.delta);if(e.data.type==='ready')update();});
+function go(y) {
+  cancelAnimationFrame(raf);
+  raf = 0;
+  target = null;
+  arriving = false;
+  lockUntil = 0;
+  waitingForRelease = false;
+  lastInput = -Infinity;
+  window.scrollTo({top:y,behavior:'smooth'});
+}
+links.forEach((a,i)=>a.onclick=e=>{e.preventDefault();go(i?sections[i].offsetTop:introEnd());});
+menu.querySelector('.brand').onclick=e=>{e.preventDefault();go(0);};
+addEventListener('scroll',update,{passive:true});addEventListener('resize',update);frames.forEach(f=>f.addEventListener('load',update));
+if(location.hash){const i=['#archive','#exhibition1','#exhibition2','#exhibition3'].indexOf(location.hash);if(i>=0)window.scrollTo(0,i?sections[i].offsetTop:introEnd());}else window.scrollTo(0,0);update();
+</script></body></html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Matchbox Time Machine - 전시 2</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="motion.css?v=quantity3">
+</head>
+<body data-exhibit="2">
+<script src="scroll-bridge.js?v=motion2"></script>
+<header id="menu" class="visible"><a class="brand" href="index.html">Matchbox<br>Time Machine</a><nav aria-label="전시 메뉴"><a href="index.html#archive">0</a><a href="exhibition1.html">1</a><a href="exhibition2.html" aria-current="page">2</a><a href="exhibition3.html">3</a></nav></header>
+<nav id="motion-menu" aria-label="움직임 모드">
+<button type="button" data-mode="float" aria-pressed="true">FLOAT</button>
+<button type="button" data-mode="follow" aria-pressed="false">FOLLOW</button>
+<button type="button" data-mode="burst" aria-pressed="false">BURST</button>
+<button type="button" data-mode="kaleidoscope" aria-pressed="false">KALEIDOSCOPE</button>
+</nav>
+<div id="motion-quantity" aria-label="성냥갑 개수 조절" hidden>
+  <button id="motion-add" type="button" aria-label="성냥갑 복제 추가" title="Add a matchbox">+</button>
+  <output id="motion-amount" aria-live="polite">00</output>
+  <span id="motion-amount-label">OBJECTS</span>
+  <button id="motion-subtract" type="button" aria-label="성냥갑 복제 제거" title="Remove a matchbox">−</button>
+</div>
+<main id="motion-stage" tabindex="0" aria-label="수집한 성냥갑 인터랙티브 전시" data-motion-interaction>
+  <div id="motion-empty" hidden>
+    <div>YOUR COLLECTION IS EMPTY</div>
+    <a href="index.html#exhibition1" target="_top">COLLECT MATCHBOXES IN PAGE 1</a>
+  </div>
+  <div id="motion-scene" aria-hidden="true"></div>
+  <div id="motion-charge" hidden><div id="motion-charge-fill"></div></div>
+</main>
+<footer id="motion-footer">
+  <span id="motion-count">00 COLLECTED</span>
+  <span id="motion-instruction">MOVE YOUR CURSOR TO REPEL</span>
+  <span id="motion-status" aria-live="polite"></span>
+</footer>
+<script src="collection-store.js"></script>
+<script src="motion-assets.js?v=2"></script>
+<script src="motion-engine.js?v=quantity3"></script>
+<script type="module" src="motion-scene.js?v=quantity3"></script>
+</body>
+</html>
